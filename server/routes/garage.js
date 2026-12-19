@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { stations } = require('../../grodno-stations.json');
+const { stations: places } = require('../../grodno-services.json');
 
 const reminderService = require('../services/reminders');
 const router = express.Router();
@@ -143,7 +144,7 @@ router.get('/:carId/fuel-stats', loadOwnCar, (req, res) => {
 });
 
 const fields = `id, car_id, log_date, odometer, work_description, cost, next_due_odometer,
-  next_due_date, note, created_at, workshop, parts_cost, labor_cost, receipt IS NOT NULL AS has_receipt`;
+  next_due_date, note, created_at, workshop, place_id, parts_cost, labor_cost, receipt IS NOT NULL AS has_receipt`;
 
 router.get('/:carId/maintenance', loadOwnCar, (req, res) => {
   const logs = db.prepare(`SELECT ${fields} FROM maintenance_logs
@@ -177,8 +178,10 @@ router.post('/:carId/maintenance', loadOwnCar, (req, res, next) => {
     res.status(err.status === 413 ? 413 : 400).json({ error: 'Проверьте размер фото и формат записи' });
   });
 }, (req, res) => {
-  const { log_date, odometer, work_description, workshop = '', note = '',
+  const { log_date, odometer, work_description, workshop = '', note = '', place_id = null,
     parts_cost, labor_cost, cost = 0, next_due_date = null, next_due_odometer = null, receipt } = req.body || {};
+  const place = places.find(p => p.id === place_id);
+  if (place_id !== null && !place) return res.status(400).json({error:'Место не найдено на карте'});
   if (!validDate(log_date) || !Number.isSafeInteger(odometer) || odometer < 0 ||
       typeof work_description !== 'string' || !work_description.trim() || work_description.length > 500 ||
       typeof workshop !== 'string' || workshop.length > 120 || typeof note !== 'string' || note.length > 1500) {
@@ -204,10 +207,11 @@ router.post('/:carId/maintenance', loadOwnCar, (req, res, next) => {
   }
   const info = db.prepare(`INSERT INTO maintenance_logs
     (car_id, log_date, odometer, work_description, cost, next_due_odometer, next_due_date,
-      note, workshop, parts_cost, labor_cost, receipt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      note, workshop, parts_cost, labor_cost, receipt, place_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     req.car.id, log_date, odometer, work_description.trim(), total, next_due_odometer, next_due_date,
-    note.trim() || null, workshop.trim() || null, parts_cost ?? null, labor_cost ?? null, photo
+    note.trim() || null, place ? place.name + ' · ' + place.address : workshop.trim() || null,
+    parts_cost ?? null, labor_cost ?? null, photo, place_id
   );
   if (odometer > req.car.odometer) {
     db.prepare('UPDATE garage_cars SET odometer = ? WHERE id = ?').run(odometer, req.car.id);

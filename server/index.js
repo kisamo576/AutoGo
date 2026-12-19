@@ -31,6 +31,7 @@ app.use(attachUser);
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/garage', garageRoutes);
+app.use('/api/service-reviews', require('./routes/service-reviews'));
 app.use('/api/forum', forumRoutes);
 app.use('/api/docs', docsRoutes);
 app.use('/api/agent', agentRoutes);

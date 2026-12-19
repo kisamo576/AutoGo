@@ -2,9 +2,8 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const results = $('results');
-  let sites = [], cars = [], logs = [], car, user, selected, map, layer;
+  let sites = [], cars = [], logs = [], car, user, selected, map;
   let type = 'all', historyMode = false, loading = false, logError = '';
-  const markers = new Map();
 
   function escape(value) {
     const node = document.createElement('span');
@@ -25,45 +24,12 @@
   }
 
   const unit = kind => kind === 'fuel' ? 'л' : 'кВт·ч';
-  const position = s => [s.lat, s.lon];
   const label = s => s.name + ' · ' + s.address;
   const pin = kind => `<span class="pin ${kind}"><i class="bi bi-${kind === 'fuel' ? 'fuel-pump' : 'lightning-charge'}-fill"></i></span>`;
   const visits = s => logs.filter(l => l.station_id === s.id);
   const total = list => list.reduce((sum, l) => sum + l.cost, 0).toFixed(2);
   const when = l => l.log_date.split('-').reverse().join('.');
   const details = l => `${escape(when(l))} · ${l.amount} ${unit(l.entry_type)} · ${l.cost.toFixed(2)} $`;
-
-  function initMap() {
-    if (!window.L) {
-      warn('Карта не загрузилась. Список станций и записи доступны ниже.');
-      $('map').hidden = true;
-      $('panel').style.gridArea = '1 / 1 / -1 / -1';
-      return;
-    }
-    map = L.map('map', { minZoom: 10, maxZoom: 19 }).setView([53.67,23.83],12);
-    layer = (L.markerClusterGroup ? L.markerClusterGroup({
-      maxClusterRadius: 42, showCoverageOnHover: false, animate: false,
-      iconCreateFunction(group) {
-        const children = group.getAllChildMarkers();
-        const fuels = children.filter(m => m.options.kind === 'fuel').length;
-        const color = !fuels ? 'charge' : fuels === children.length ? 'fuel' : 'mixed';
-        const visited = children.some(m => m.options.icon.options.className === 'visited');
-        return L.divIcon({
-          className: visited ? 'visited' : 'group',
-          html: `<span class="pin cluster ${color}">${children.length}</span>`,
-          iconSize: [36,36]
-        });
-      }
-    }) : L.layerGroup()).addTo(map);
-    let loaded = false;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).on('tileload', () => { loaded = true; })
-      .on('load', () => { if (!loaded) warn('Не удалось загрузить улицы карты. Выберите станцию из списка.'); })
-      .addTo(map);
-    new ResizeObserver(() => map.invalidateSize()).observe($('map'));
-  }
 
   function visibleSites() {
     const q = $('query').value.toLowerCase().trim();
@@ -72,22 +38,7 @@
   }
 
   function draw(fit = false) {
-    if (!map) return;
-    layer.clearLayers();
-    markers.clear();
-    const filtered = visibleSites();
-    for (const s of filtered) {
-      const icon = L.divIcon({
-        className: visits(s).length ? 'visited' : 'station',
-        html: pin(s.type), iconSize: [32, 32]
-      });
-      const marker = L.marker(position(s), {icon, kind:s.type, title: label(s)})
-        .on('click', () => choose(s));
-      markers.set(s.id, marker);
-    }
-    if (layer.addLayers) layer.addLayers([...markers.values()]);
-    else markers.forEach(marker => marker.addTo(layer));
-    if (fit) map.fitBounds((filtered.length ? filtered : sites).map(position), {padding:[25,25], maxZoom:16, animate:false});
+    map.draw(visibleSites(), fit);
   }
 
   function access() {
@@ -101,10 +52,7 @@
   function render() {
     $('browse').setAttribute('aria-pressed', !historyMode);
     $('history').setAttribute('aria-pressed', historyMode);
-    for (const [id, marker] of markers) {
-      marker.getElement()?.classList.toggle('chosen', selected?.id === id);
-      marker.setZIndexOffset(selected?.id === id ? 1000 : 0);
-    }
+    map.highlight(selected);
     if (selected) {
       const s = selected, list = visits(s);
       results.innerHTML = `<div class="detail">
@@ -139,7 +87,7 @@
 
   function choose(s) {
     selected = s;
-    map?.setView(position(s), Math.max(map.getZoom(), 17), {animate:false});
+    map.focus(s);
     render();
     if (matchMedia('(max-width:900px)').matches) $('panel').scrollIntoView({block:'nearest'});
   }
@@ -214,7 +162,7 @@
     const data = await api('/grodno-stations.json');
     sites = data.stations;
     $('snapshot').textContent = 'от ' + data.date.split('-').reverse().join('.');
-    initMap();
+    map = createCityMap({sites, choose, pin, visited:s => visits(s).length, warn});
     for (const b of $('filters').children) {
       const kind = b.dataset.type;
       b.append(' ' + sites.filter(s => kind === 'all' || s.type === kind).length);

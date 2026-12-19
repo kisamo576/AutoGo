@@ -63,6 +63,15 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS service_reviews (
+    place_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (place_id, user_id)
+  );
+
   CREATE TABLE IF NOT EXISTS service_intervals (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     car_id INTEGER NOT NULL REFERENCES garage_cars(id) ON DELETE CASCADE,
@@ -207,7 +216,7 @@ db.exec(`
 
 const maintenanceColumns = db.prepare('PRAGMA table_info(maintenance_logs)').all();
 for (const [name, type] of Object.entries({
-  workshop: 'TEXT', parts_cost: 'REAL', labor_cost: 'REAL', receipt: 'BLOB'
+  workshop: 'TEXT', parts_cost: 'REAL', labor_cost: 'REAL', receipt: 'BLOB', place_id: 'TEXT'
 })) {
   if (!maintenanceColumns.some(column => column.name === name)) {
     db.exec(`ALTER TABLE maintenance_logs ADD COLUMN ${name} ${type}`);

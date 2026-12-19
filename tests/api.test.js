@@ -700,3 +700,60 @@ test('интервалы привязаны к машине, учитывают 
   assert.equal(docs.length, 1);
   assert.equal(docs[0].expiry_date, '2030-01-01');
 });
+
+test('автосервисы Гродно — личные визиты и публичные отзывы с одной оценкой на аккаунт', async () => {
+  const {stations} = await (await fetch(baseUrl + '/grodno-services.json')).json();
+  assert.equal(new Set(stations.map(s => s.id)).size, stations.length);
+  for (const type of ['repair','parts','tyres','wash']) assert.ok(stations.some(s => s.type === type));
+  assert.ok(stations.some(s => s.features.includes('Шиномонтаж')));
+  const place = stations.find(s => s.type === 'repair');
+  const reviews = baseUrl + '/api/service-reviews';
+  const url = reviews + '/' + place.id;
+  const json = {'Content-Type':'application/json'};
+  async function register(name) {
+    const res = await fetch(baseUrl + '/api/auth/register', {
+      method:'POST', headers:json,
+      body:JSON.stringify({name, email:name + Date.now() + '@example.com', password:'password123'})
+    });
+    return {...json, Cookie:extractCookie(res)};
+  }
+  const owner = await register('driver');
+  const other = await register('reader');
+  const rate = (headers, rating, comment = '') => fetch(url, {
+    method:'PUT', headers, body:JSON.stringify({rating,comment})
+  });
+  assert.equal((await rate(json, 4)).status, 401);
+  assert.equal((await rate(owner, 6)).status, 400);
+  assert.equal((await rate(owner, 4, 'x'.repeat(1001))).status, 400);
+  assert.equal((await fetch(reviews + '/node/0')).status, 404);
+  assert.equal((await rate(owner, 3)).status, 200);
+  assert.equal((await rate(owner, 5, 'Отзыв')).status, 200);
+  const ownReviews = (await (await fetch(url, {headers:owner})).json()).reviews;
+  assert.equal(ownReviews.length, 1);
+  assert.equal(ownReviews[0].mine, 1);
+  assert.equal(ownReviews[0].comment, 'Отзыв');
+  await rate(other, 4);
+  const scores = await (await fetch(reviews)).json();
+  assert.deepEqual(scores.ratings.find(r => r.place_id === place.id), {place_id:place.id, votes:2, score:4.5});
+  const after = await (await fetch(url, {method:'DELETE', headers:other})).json();
+  assert.equal(after.reviews.length, 1);
+  assert.equal(after.reviews[0].mine, 0);
+  assert.equal(after.reviews[0].name, 'driver');
+  const {car} = await (await fetch(baseUrl + '/api/garage', {
+    method:'POST', headers:owner, body:JSON.stringify({brand:'Audi',model:'Q5'})
+  })).json();
+  const book = baseUrl + '/api/garage/' + car.id + '/maintenance';
+  const record = place_id => fetch(book, {method:'POST',headers:owner,body:JSON.stringify({
+    place_id, log_date:'2026-03-15', odometer:40000, work_description:'Масло',
+    workshop:'Подмена', note:'Личный комментарий', parts_cost:35, labor_cost:15
+  })});
+  assert.equal((await record('node/0')).status, 400);
+  const {log} = await (await record(place.id)).json();
+  assert.equal(log.workshop, place.name + ' · ' + place.address);
+  assert.equal(log.cost, 50);
+  assert.equal((await (await fetch(book, {headers:owner})).json()).logs[0].place_id, place.id);
+  assert.equal((await fetch(book, {headers:other})).status, 403);
+  const visible = await (await fetch(url)).json();
+  assert.deepEqual(Object.keys(visible.reviews[0]).sort(), ['comment','mine','name','rating','updated_at']);
+  assert.equal(visible.reviews[0].mine, 0);
+});

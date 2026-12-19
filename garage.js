@@ -1,26 +1,11 @@
 const FUEL_TYPE_LABELS = { petrol: 'Бензин', diesel: 'Дизель', electric: 'Электро', hybrid: 'Гибрид' };
 
 let cars = [];
-let activeCarId = null;
-let activeTab = 'info';
+const bookCar = new URLSearchParams(location.search).get('book');
+let activeCarId = Number(bookCar) || null;
+let activeTab = activeCarId ? 'maintenance' : 'info';
 
 const root = document.getElementById('garageRoot');
-
-function esc(str) {
-  const div = document.createElement('div');
-  div.textContent = str == null ? '' : String(str);
-  return div.innerHTML;
-}
-
-async function api(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Ошибка запроса (${res.status})`);
-  return data;
-}
 
 function renderLoggedOut() {
   root.innerHTML = `

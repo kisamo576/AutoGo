@@ -1,0 +1,26 @@
+#filters { width:100%; flex-wrap:wrap }
+#filters button { flex:auto; display:flex; align-items:center; justify-content:center; gap:7px }
+#filters .pin { width:25px; height:25px; font-size:13px }
+#feature { flex:1 1 190px; width:auto }
+.pin.repair { background:#ffc36a }
+.pin.wash { background:#75dfff }
+.pin.tyres { background:#75e3b4 }
+.pin.parts { background:#c7acff }
+.pin.mixed { background:#e9eaff; color:#373168 }
+.detail h2 { display:flex; align-items:center; gap:.6rem }
+.detail .tags { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:12px }
+.detail .tags span { background:var(--surface-raised); padding:4px 9px; border-radius:12px; font-size:13px }
+#results .score, .review-stars { color:#ffd27c }
+#results { overflow-wrap:anywhere }
+.review { border-top:1px solid var(--border); padding-block:12px }
+.review p { white-space:pre-wrap; margin:4px 0 }
+#reviewForm { margin:12px 0 }
+#reviewForm textarea { margin-block:8px }
+#maintenanceForm .form-control { margin-top:5px }
+.stat-box { padding:12px; border-radius:14px; background:var(--surface-sunken); text-align:center }
+.stat-box .val { font-weight:700; color:var(--success) }
+@media(max-width:600px) {
+  #filters button { flex:1 1 42%; justify-content:start; padding:6px }
+  #feature { width:100% }
+  .workspace { grid-template-rows:42vh 62vh }
+}
