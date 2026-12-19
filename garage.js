@@ -79,6 +79,7 @@ function renderDetail() {
         <button class="btn btn-sm ${activeTab === 'info' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="info">Характеристики</button>
         <button class="btn btn-sm ${activeTab === 'fuel' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="fuel"><i class="bi bi-fuel-pump"></i> Заправки/зарядки</button>
         <button class="btn btn-sm ${activeTab === 'maintenance' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="maintenance"><i class="bi bi-wrench-adjustable"></i> Сервисная книжка</button>
+        <button class="btn btn-sm ${activeTab === 'reminders' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="reminders"><i class="bi bi-bell"></i> Напоминания <span id="dueCount"></span></button>
         <button class="btn btn-sm ${activeTab === 'parts' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="parts"><i class="bi bi-gear"></i> Запчасти</button>
         <button class="btn btn-sm ${activeTab === 'inspections' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="inspections"><i class="bi bi-shield-check"></i> Проверки</button>
       </div>
@@ -91,6 +92,8 @@ function renderDetail() {
   });
 
   const content = document.getElementById('carDetailContent');
+  if (activeTab === 'reminders') return renderReminders(content, car);
+  updateReminderCount(car);
   if (activeTab === 'info') renderInfoTab(content, car);
   else if (activeTab === 'fuel') renderFuelTab(content, car);
   else if (activeTab === 'maintenance') renderMaintenanceTab(content, car);
@@ -322,7 +325,7 @@ async function renderPartsTab(content, car) {
       btn.addEventListener('click', async () => {
         if (!confirm('Удалить запись?')) return;
         await api(`/api/garage/${car.id}/parts/${btn.dataset.delPart}`, { method: 'DELETE' });
-        renderPartsTab(content, car);
+        renderDetail();
       });
     });
   } catch (err) {
@@ -354,7 +357,7 @@ async function renderInspectionsTab(content, car) {
         <strong>${esc(r.label)}</strong><br>
         <span class="small text-secondary">
           Действует до ${r.expiry_date}
-          ${r.is_due ? ' · <span class="text-danger fw-bold">Срок истёк</span>' : r.is_due_soon ? ` · <span class="text-warning fw-bold">Осталось ${r.days_left} дн.</span>` : ` · осталось ${r.days_left} дн.`}
+          ${r.days_left === 0 ? ' · Срок истекает сегодня' : r.is_due ? ' · <span class="text-danger fw-bold">Срок истёк</span>' : r.is_due_soon ? ` · <span class="text-warning fw-bold">Осталось ${r.days_left} дн.</span>` : ` · осталось ${r.days_left} дн.`}
         </span>
       </div>
     `).join('');
@@ -389,7 +392,7 @@ async function renderInspectionsTab(content, car) {
       btn.addEventListener('click', async () => {
         if (!confirm('Удалить запись?')) return;
         await api(`/api/garage/${car.id}/inspections/${btn.dataset.delInsp}`, { method: 'DELETE' });
-        renderInspectionsTab(content, car);
+        renderDetail();
       });
     });
   } catch (err) {

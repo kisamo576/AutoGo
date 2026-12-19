@@ -140,14 +140,15 @@ async function renderMaintenanceTab(content, car) {
     if (!content.isConnected) return;
     const total = logs.reduce((sum, log) => sum + Math.round(log.cost * 100), 0) / 100;
     const upcoming = reminders.map(r => {
+      const [label, tone] = reminderStates[r.status];
       const limits = [
-        r.next_due_odometer != null && r.next_due_odometer.toLocaleString('ru') + ' км (осталось ' + r.km_left + ' км)',
-        r.next_due_date && serviceDate(r.next_due_date) + ' (осталось ' + r.days_left + ' дн.)'
+        r.next_due_odometer != null && r.next_due_odometer.toLocaleString('ru') + ' км',
+        r.next_due_date && serviceDate(r.next_due_date)
       ].filter(Boolean).join(' · ');
-      return `<div class="autogo-page-card py-2 mb-2 ${r.is_due ? 'reminder-due' : 'reminder-ok'}">
-        <strong>${esc(r.based_on)}</strong> · ${limits}
-        ${r.is_due ? '<span class="text-danger">Пора на ТО</span>' : ''}</div>`;
+      return `<button class="btn text-start w-100 mb-2 service-deadline" style="background:var(--surface-sunken);color:var(--text)">
+        <span class="text-${tone} fw-bold">${label}</span> · ${esc(r.based_on)} · ${limits} →</button>`;
     }).join('');
+
     content.innerHTML = `
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div><h5 class="mb-1">История обслуживания</h5>
@@ -159,6 +160,9 @@ async function renderMaintenanceTab(content, car) {
       ${logs.length ? '<input type="search" class="form-control my-3" aria-label="Поиск по сервисной книжке" placeholder="Найти работу, СТО или комментарий">' : ''}
       <div class="d-grid gap-2" id="serviceList"></div>`;
     content.querySelector('#addService').onclick = () => openServiceForm(car);
+    content.querySelectorAll('.service-deadline').forEach(button => {
+      button.onclick = () => { activeTab = 'reminders'; renderDetail(); };
+    });
     const list = content.querySelector('#serviceList');
     const search = content.querySelector('input');
     function showLogs() {
@@ -174,7 +178,7 @@ async function renderMaintenanceTab(content, car) {
       if (!button || !confirm('Удалить запись ТО вместе с прикреплённым чеком?')) return;
       try {
         await api(url + '/' + button.dataset.remove, {method:'DELETE'});
-        renderMaintenanceTab(content, car);
+        renderDetail();
       } catch (error) { alert(error.message); }
     };
   } catch (error) {

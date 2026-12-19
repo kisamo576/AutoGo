@@ -40,6 +40,12 @@
         .service-entry strong { color:var(--success); white-space:nowrap }
         #maintenanceForm .form-control { margin-top:5px }
         #serviceDue summary { color:var(--accent-hover); font-weight:600 }
+        .schedule-item { background:var(--surface-sunken); padding:1rem; border-radius:14px; border-left:4px solid var(--tone); overflow-wrap:anywhere }
+        .schedule-item .schedule-status { color:var(--tone); font-weight:700; font-size:.88rem }
+        .schedule-item .progress { height:6px; background:var(--border); margin-top:6px }
+        .schedule-item .progress-bar { background:var(--tone) }
+        #intervalForm input { margin-top:.3rem }
+        #intervalForm label { font-size:.9rem }
     </style>
 </head>
 <body>
@@ -161,6 +167,44 @@
     </div>
 </div>
 
+<div class="modal fade" id="intervalModal" tabindex="-1" aria-labelledby="intervalHeading">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content bg-dark text-white" id="intervalForm">
+      <div class="modal-header border-secondary">
+        <h5 id="intervalHeading" class="modal-title">Новое напоминание</h5>
+        <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <label class="w-100">Работа или деталь
+          <input name="title" class="form-control" list="serviceNames" placeholder="Например, замена масла" maxlength="120" required>
+        </label>
+        <datalist id="serviceNames"></datalist>
+        <p class="small text-secondary mt-2">Новая запись с таким же названием в сервисной книжке или запчастях начнёт отсчёт заново.</p>
+        <h6>Последнее обслуживание</h6>
+        <div class="row g-2">
+          <label class="col-6">Дата<input class="form-control" type="date" name="base_date" required></label>
+          <label class="col-6">Пробег, км<input class="form-control" type="number" min="0" name="base_km" required></label>
+        </div>
+        <h6 class="mt-3">Повторять каждые</h6>
+        <div class="row g-2">
+          <label class="col-6">Километры<input class="form-control" type="number" min="1" max="1000000" name="every_km" placeholder="Интервал"></label>
+          <label class="col-6">Месяцы<input class="form-control" type="number" min="1" max="600" name="every_months" placeholder="Интервал"></label>
+        </div>
+        <p class="small text-secondary mt-2">Заполните одно или оба поля. Сработает тот срок, который наступит раньше.</p>
+        <h6>Предупредить заранее</h6>
+        <div class="row g-2">
+          <label class="col-6">За сколько км<input class="form-control" type="number" name="warn_km" min="0" max="1000000" value="1000" required></label>
+          <label class="col-6">За сколько дней<input class="form-control" type="number" name="warn_days" min="0" max="3650" value="30" required></label>
+        </div>
+        <div id="intervalError" class="alert alert-danger mt-3" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button class="btn btn-purple w-100" type="submit">Сохранить напоминание</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal fade" id="partFormModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-dark text-white border-secondary">
@@ -215,5 +259,6 @@
 <script src="nav.js"></script>
 <script src="garage.js"></script>
 <script src="service-book.js"></script>
+<script src="reminders.js"></script>
 </body>
 </html>

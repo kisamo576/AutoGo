@@ -63,6 +63,20 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS service_intervals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    car_id INTEGER NOT NULL REFERENCES garage_cars(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    work_key TEXT NOT NULL,
+    base_date TEXT NOT NULL,
+    base_km INTEGER NOT NULL,
+    every_km INTEGER,
+    every_months INTEGER,
+    warn_km INTEGER NOT NULL,
+    warn_days INTEGER NOT NULL,
+    UNIQUE(car_id, work_key)
+  );
+
   CREATE TABLE IF NOT EXISTS part_replacements (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     car_id INTEGER NOT NULL REFERENCES garage_cars(id) ON DELETE CASCADE,

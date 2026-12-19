@@ -3,6 +3,7 @@ const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { stations } = require('../../grodno-stations.json');
 
+const reminderService = require('../services/reminders');
 const router = express.Router();
 router.use(requireAuth);
 
@@ -223,24 +224,52 @@ router.delete('/:carId/maintenance/:logId', loadOwnCar, (req, res) => {
 });
 
 router.get('/:carId/maintenance-reminders', loadOwnCar, (req, res) => {
-  const logs = db.prepare(`SELECT work_description, next_due_date, next_due_odometer FROM maintenance_logs WHERE car_id = ?
-    AND (next_due_odometer IS NOT NULL OR next_due_date IS NOT NULL)
-    ORDER BY log_date DESC`).all(req.car.id);
+  res.json({current_odometer:req.car.odometer, reminders:reminderService.maintenance(req.car)});
+});
 
-  const reminders = logs.map(l => {
-    const kmLeft = l.next_due_odometer != null ? l.next_due_odometer - req.car.odometer : null;
-    const daysLeft = l.next_due_date ? Math.ceil((new Date(l.next_due_date) - new Date()) / (1000 * 60 * 60 * 24)) : null;
-    return {
-      based_on: l.work_description,
-      next_due_odometer: l.next_due_odometer,
-      next_due_date: l.next_due_date,
-      km_left: kmLeft,
-      days_left: daysLeft,
-      is_due: (kmLeft != null && kmLeft <= 0) || (daysLeft != null && daysLeft <= 0)
-    };
-  });
+router.get('/:carId/reminders', loadOwnCar, (req, res) => {
+  res.json(reminderService.overview(req.car));
+});
 
-  res.json({ current_odometer: req.car.odometer, reminders });
+function saveInterval(req, res) {
+  const {title, base_date, base_km, every_km = null, every_months = null,
+    warn_km = 1000, warn_days = 30} = req.body || {};
+  const between = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  if (typeof title !== 'string' || !title.trim() || title.length > 120 || /[\r\n]/.test(title) ||
+      !validDate(base_date) || base_date > reminderService.today() || !between(base_km, 0, req.car.odometer)) {
+    return res.status(400).json({error:'Проверьте название, дату и пробег последнего ТО. Пробег не должен превышать текущий.'});
+  }
+  if ((every_km == null && every_months == null) ||
+      (every_km != null && !between(every_km, 1, 1000000)) ||
+      (every_months != null && !between(every_months, 1, 600)) ||
+      !between(warn_km, 0, 1000000) || !between(warn_days, 0, 3650)) {
+    return res.status(400).json({error:'Задайте интервал в километрах или месяцах и проверьте пороги предупреждения.'});
+  }
+  const key = reminderService.workKey(title);
+  const id = req.params.ruleId;
+  const duplicate = db.prepare('SELECT id FROM service_intervals WHERE car_id = ? AND work_key = ?').get(req.car.id, key);
+  if (duplicate && duplicate.id !== Number(id)) {
+    return res.status(409).json({error:'Для этой работы уже есть напоминание. Измените его в списке.'});
+  }
+  const values = [title.trim(), key, base_date, base_km, every_km, every_months, warn_km, warn_days, req.car.id];
+  if (id) {
+    const change = db.prepare(`UPDATE service_intervals SET title=?, work_key=?, base_date=?, base_km=?,
+      every_km=?, every_months=?, warn_km=?, warn_days=? WHERE car_id=? AND id=?`).run(...values, id);
+    if (!change.changes) return res.status(404).json({error:'Напоминание не найдено'});
+  } else {
+    db.prepare(`INSERT INTO service_intervals
+      (title, work_key, base_date, base_km, every_km, every_months, warn_km, warn_days, car_id)
+      VALUES (?,?,?,?,?,?,?,?,?)`).run(...values);
+  }
+  res.status(id ? 200 : 201).json(reminderService.overview(req.car));
+}
+
+router.post('/:carId/intervals', loadOwnCar, saveInterval);
+router.put('/:carId/intervals/:ruleId', loadOwnCar, saveInterval);
+router.delete('/:carId/intervals/:ruleId', loadOwnCar, (req, res) => {
+  const result = db.prepare('DELETE FROM service_intervals WHERE id=? AND car_id=?').run(req.params.ruleId, req.car.id);
+  if (!result.changes) return res.status(404).json({error:'Напоминание не найдено'});
+  res.json({ok:true});
 });
 
 router.get('/:carId/parts', loadOwnCar, (req, res) => {
@@ -282,7 +311,7 @@ router.post('/:carId/inspections', loadOwnCar, (req, res) => {
   if (!validTypes.includes(inspection_type)) {
     return res.status(400).json({ error: 'inspection_type должен быть tech_inspection, insurance или other' });
   }
-  if (!expiry_date) return res.status(400).json({ error: 'Укажите дату, до которой действует проверка' });
+  if (!validDate(expiry_date)) return res.status(400).json({ error: 'Укажите дату, до которой действует проверка' });
 
   const info = db.prepare(`INSERT INTO inspections (car_id, inspection_type, issued_date, expiry_date, cost, note)
     VALUES (?, ?, ?, ?, ?, ?)`).run(
@@ -300,23 +329,7 @@ router.delete('/:carId/inspections/:inspectionId', loadOwnCar, (req, res) => {
 });
 
 router.get('/:carId/inspection-reminders', loadOwnCar, (req, res) => {
-  const inspections = db.prepare('SELECT * FROM inspections WHERE car_id = ? ORDER BY expiry_date ASC').all(req.car.id);
-  const INSPECTION_LABELS = { tech_inspection: 'Техосмотр', insurance: 'Страховка', other: 'Другое' };
-
-  const reminders = inspections.map(insp => {
-    const daysLeft = Math.ceil((new Date(insp.expiry_date) - new Date()) / (1000 * 60 * 60 * 24));
-    return {
-      id: insp.id,
-      type: insp.inspection_type,
-      label: INSPECTION_LABELS[insp.inspection_type] || insp.inspection_type,
-      expiry_date: insp.expiry_date,
-      days_left: daysLeft,
-      is_due: daysLeft <= 0,
-      is_due_soon: daysLeft > 0 && daysLeft <= 30
-    };
-  });
-
-  res.json({ reminders });
+  res.json({reminders:reminderService.inspections(req.car)});
 });
 
 module.exports = router;

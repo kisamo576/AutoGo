@@ -637,3 +637,66 @@ test('сервисная книжка сохраняет старую цену, 
   assert.equal((await fetch(url + '/' + log.id, {method:'DELETE', headers})).status, 200);
   assert.equal((await fetch(receipt, {headers})).status, 404);
 });
+
+test('сроки ТО учитывают конец месяца, нулевой остаток и более ранний предел', () => {
+  const {addMonths, statusFor} = require('../server/services/reminders');
+  assert.equal(addMonths('2024-01-31', 1), '2024-02-29');
+  assert.equal(addMonths('2024-02-29', 12), '2025-02-28');
+  assert.equal(statusFor(1001, 31, 1000, 30), 'ok');
+  assert.equal(statusFor(1000, null, 1000, 30), 'soon');
+  assert.equal(statusFor(null, 30, 1000, 30), 'soon');
+  assert.equal(statusFor(0, 1, 0, 0), 'due');
+  assert.equal(statusFor(2000, -1, 1000, 30), 'overdue');
+  assert.equal(statusFor(-1, 0, 1000, 30), 'overdue');
+});
+
+test('интервалы привязаны к машине, учитывают заправки, ТО, запчасти и продление страховки', async () => {
+  async function account(prefix) {
+    const res = await fetch(baseUrl + '/api/auth/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:'Тест сроков', email:prefix + Date.now() + '@example.com', password:'password123'})
+    });
+    return {Cookie:extractCookie(res), 'Content-Type':'application/json'};
+  }
+  const headers = await account('due');
+  const other = await account('other');
+  const add = async () => (await (await fetch(baseUrl + '/api/garage', {
+    method:'POST', headers, body:JSON.stringify({brand:'Audi',model:'A4',odometer:10000})
+  })).json()).car.id;
+  const url = baseUrl + '/api/garage/' + await add();
+  const second = baseUrl + '/api/garage/' + await add();
+  const send = (path, data, method='POST') => fetch(url + path, {headers, method, body:JSON.stringify(data)});
+  const current = async () => (await (await fetch(url + '/reminders', {headers})).json()).reminders;
+  const rule = {title:'Замена масла', base_date:'2023-01-31', base_km:6000, every_km:5000, warn_km:500};
+  assert.equal((await send('/intervals', {...rule, every_km:null})).status, 400);
+  assert.equal((await send('/intervals', {...rule, every_months:-1})).status, 400);
+  assert.equal((await send('/intervals', rule)).status, 201);
+  assert.equal((await send('/intervals', {...rule,title:' замена  МАСЛА '})).status, 409);
+  const [first] = await current();
+  assert.equal(first.status, 'ok');
+  const path = '/intervals/' + first.id;
+  assert.equal((await fetch(url + path, {headers:other, method:'DELETE'})).status, 403);
+  assert.equal((await fetch(second + path, {headers, method:'DELETE'})).status, 404);
+  assert.equal((await fetch(url + '/reminders', {headers:other})).status, 403);
+  const fuel = {entry_type:'fuel',log_date:'2023-03-01',cost:10,amount:8};
+  await send('/fuel-logs', {...fuel,odometer:10500});
+  assert.equal((await current())[0].status, 'soon');
+  await send('/fuel-logs', {...fuel,odometer:11050});
+  assert.equal((await current())[0].status, 'overdue');
+  await send('/maintenance', {log_date:'2023-04-01',odometer:11050,work_description:'Замена масла\nФильтр'});
+  assert.equal((await current())[0].km_left, 5000);
+  await send('/parts', {part_name:'Замена масла', replaced_date:'2023-05-01',odometer:12000});
+  assert.equal((await current())[0].next_due_odometer, 17000);
+  assert.equal((await send(path, {...rule,every_months:6}, 'PUT')).status, 200);
+  assert.equal((await current())[0].next_due_date, '2023-11-01');
+  assert.equal((await send(path, undefined, 'DELETE')).status, 200);
+  assert.equal((await current()).length, 0);
+  await send('/maintenance', {log_date:'2023-06-01',odometer:12000,work_description:'Свечи',next_due_odometer:15000});
+  await send('/maintenance', {log_date:'2023-07-01',odometer:15000,work_description:'Свечи'});
+  assert.equal((await current()).length, 0);
+  await send('/inspections', {inspection_type:'insurance',expiry_date:'2024-01-01'});
+  await send('/inspections', {inspection_type:'insurance',expiry_date:'2030-01-01'});
+  const docs = await current();
+  assert.equal(docs.length, 1);
+  assert.equal(docs[0].expiry_date, '2030-01-01');
+});
