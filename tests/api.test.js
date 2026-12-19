@@ -578,3 +578,62 @@ test('Карта Гродно сохраняет посещения для вл�
   assert.equal(logs.length, 2);
   assert.equal((await fetch(url, {headers:await register('other')})).status, 403);
 });
+
+test('сервисная книжка сохраняет старую цену, считает расходы и защищает фото чека', async () => {
+  async function login(prefix) {
+    const res = await fetch(baseUrl + '/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Тест ТО', email: prefix + Date.now() + '@example.com', password: 'password123' })
+    });
+    return { Cookie: extractCookie(res), 'Content-Type': 'application/json' };
+  }
+
+  const headers = await login('book');
+  async function addCar(model) {
+    const res = await fetch(baseUrl + '/api/garage', {
+      method: 'POST', headers, body: JSON.stringify({ brand: 'Toyota', model, odometer: 100 })
+    });
+    return (await res.json()).car.id;
+  }
+  const carId = await addCar('Corolla');
+  const secondId = await addCar('Prius');
+  const url = baseUrl + '/api/garage/' + carId + '/maintenance';
+  const base = { log_date: '2025-02-01', odometer: 200, work_description: 'Замена масла' };
+  const legacy = await fetch(url, { method: 'POST', headers, body: JSON.stringify({...base, cost: 50}) });
+  assert.equal(legacy.status, 201);
+  const post = data => fetch(url, {
+    method: 'POST', headers: {...headers, 'Content-Type':'application/vnd.autogo.service+json'},
+    body: JSON.stringify({...base, parts_cost: 20.10, labor_cost: 10.20, ...data})
+  });
+  for (const data of [{parts_cost:-1}, {labor_cost:0.001}, {receipt:'bad'}, {log_date:'2025-02-30'},
+    {next_due_odometer:150}, {next_due_date:'2024-01-01'}, {work_description:' '}]) {
+    assert.equal((await post(data)).status, 400);
+  }
+  // Exercise the binary round trip above the default JSON body limit.
+  const bytes = Buffer.concat([Buffer.from('ffd8ff','hex'), Buffer.alloc(110000), Buffer.from('ffd9','hex')]);
+  const res = await post({ cost: 99, workshop: 'СТО', note: 'Фильтр', next_due_odometer: 500,
+    receipt: bytes.toString('base64') });
+  assert.equal(res.status, 201);
+  const {log} = await res.json();
+  assert.equal(log.cost, 30.30);
+  assert.equal(log.has_receipt, 1);
+  assert.equal(log.receipt, undefined);
+  const {logs} = await (await fetch(url, {headers})).json();
+  assert.equal(logs.length, 2);
+  assert.equal(logs[0].receipt, undefined);
+  assert.equal(logs[0].workshop, 'СТО');
+  assert.equal(logs[0].note, 'Фильтр');
+  assert.equal(logs[1].parts_cost, null);
+  assert.equal(logs[1].cost, 50);
+  const due = await (await fetch(url + '-reminders', {headers})).json();
+  assert.equal(due.reminders[0].km_left, 300);
+  const receipt = url + '/' + log.id + '/receipt';
+  const photo = await fetch(receipt, {headers});
+  assert.equal(photo.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), bytes);
+  assert.equal((await fetch(receipt)).status, 401);
+  assert.equal((await fetch(receipt, {headers:await login('outsider')})).status, 403);
+  assert.equal((await fetch(baseUrl + '/api/garage/' + secondId + '/maintenance/' + log.id + '/receipt', {headers})).status, 404);
+  assert.equal((await fetch(url + '/' + log.id, {method:'DELETE', headers})).status, 200);
+  assert.equal((await fetch(receipt, {headers})).status, 404);
+});

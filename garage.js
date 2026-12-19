@@ -78,7 +78,7 @@ function renderDetail() {
       <div class="autogo-tab-btns mb-3">
         <button class="btn btn-sm ${activeTab === 'info' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="info">Характеристики</button>
         <button class="btn btn-sm ${activeTab === 'fuel' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="fuel"><i class="bi bi-fuel-pump"></i> Заправки/зарядки</button>
-        <button class="btn btn-sm ${activeTab === 'maintenance' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="maintenance"><i class="bi bi-wrench-adjustable"></i> ТО</button>
+        <button class="btn btn-sm ${activeTab === 'maintenance' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="maintenance"><i class="bi bi-wrench-adjustable"></i> Сервисная книжка</button>
         <button class="btn btn-sm ${activeTab === 'parts' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="parts"><i class="bi bi-gear"></i> Запчасти</button>
         <button class="btn btn-sm ${activeTab === 'inspections' ? 'btn-purple' : 'btn-outline-purple'}" data-tab="inspections"><i class="bi bi-shield-check"></i> Проверки</button>
       </div>
@@ -212,31 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.getElementById('maintenanceForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const carId = e.target.dataset.carId;
-    const errorDiv = document.getElementById('maintenanceFormError');
-    errorDiv.style.display = 'none';
-    try {
-      await api(`/api/garage/${carId}/maintenance`, {
-        method: 'POST',
-        body: JSON.stringify({
-          log_date: document.getElementById('moDate').value,
-          odometer: parseInt(document.getElementById('moOdometer').value, 10),
-          work_description: document.getElementById('moDescription').value,
-          cost: parseFloat(document.getElementById('moCost').value || '0'),
-          next_due_odometer: document.getElementById('moNextOdometer').value ? parseInt(document.getElementById('moNextOdometer').value, 10) : null,
-          next_due_date: document.getElementById('moNextDate').value || null
-        })
-      });
-      bootstrap.Modal.getInstance(document.getElementById('maintenanceFormModal')).hide();
-      await loadCars();
-    } catch (err) {
-      errorDiv.textContent = err.message;
-      errorDiv.style.display = 'block';
-    }
-  });
-
   document.getElementById('partForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const carId = e.target.dataset.carId;
@@ -312,72 +287,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
-
-function openMaintenanceModal(car) {
-  const form = document.getElementById('maintenanceForm');
-  form.reset();
-  document.getElementById('maintenanceFormError').style.display = 'none';
-  document.getElementById('moDate').value = new Date().toISOString().slice(0, 10);
-  form.dataset.carId = car.id;
-  new bootstrap.Modal(document.getElementById('maintenanceFormModal')).show();
-}
-
-async function renderMaintenanceTab(content, car) {
-  content.innerHTML = `<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-purple"></div></div>`;
-  try {
-    const [{ logs }, reminders] = await Promise.all([
-      api(`/api/garage/${car.id}/maintenance`),
-      api(`/api/garage/${car.id}/maintenance-reminders`)
-    ]);
-
-    const remindersHtml = reminders.reminders.length ? reminders.reminders.map(r => `
-      <div class="autogo-page-card ${r.is_due ? 'reminder-due' : 'reminder-ok'} mb-2 py-2">
-        <strong>${esc(r.based_on)}</strong><br>
-        <span class="small text-secondary">
-          ${r.next_due_odometer ? `До пробега ${r.next_due_odometer.toLocaleString()} км (осталось ${r.km_left} км)` : ''}
-          ${r.next_due_date ? ` · До ${r.next_due_date} (осталось ${r.days_left} дн.)` : ''}
-          ${r.is_due ? ' · <span class="text-danger fw-bold">Пора на ТО!</span>' : ''}
-        </span>
-      </div>
-    `).join('') : '';
-
-    const rowsHtml = logs.map(l => `
-      <tr>
-        <td>${l.log_date}</td>
-        <td>${esc(l.work_description)}</td>
-        <td>${l.odometer.toLocaleString()} км</td>
-        <td>${l.cost} $</td>
-        <td>${l.next_due_odometer ? l.next_due_odometer.toLocaleString() + ' км' : (l.next_due_date || '—')}</td>
-        <td><button class="btn btn-sm btn-outline-danger" data-del-mo="${l.id}"><i class="bi bi-trash"></i></button></td>
-      </tr>
-    `).join('');
-
-    content.innerHTML = `
-      ${remindersHtml ? `<h5 class="mb-2">Напоминания</h5>${remindersHtml}` : ''}
-      <div class="d-flex justify-content-between align-items-center mb-2 mt-3">
-        <h5 class="mb-0">История ТО</h5>
-        <button class="btn btn-purple btn-sm" id="addMoBtn"><i class="bi bi-plus-circle"></i> Добавить запись</button>
-      </div>
-      ${logs.length ? `
-        <div class="table-responsive"><table class="autogo-table">
-          <thead><tr><th>Дата</th><th>Работы</th><th>Пробег</th><th>Стоимость</th><th>Следующее ТО</th><th></th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table></div>
-      ` : '<div class="autogo-empty-state">Записей ТО пока нет</div>'}
-    `;
-
-    document.getElementById('addMoBtn').addEventListener('click', () => openMaintenanceModal(car));
-    content.querySelectorAll('[data-del-mo]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (!confirm('Удалить запись?')) return;
-        await api(`/api/garage/${car.id}/maintenance/${btn.dataset.delMo}`, { method: 'DELETE' });
-        renderMaintenanceTab(content, car);
-      });
-    });
-  } catch (err) {
-    content.innerHTML = `<div class="alert alert-danger">${esc(err.message)}</div>`;
-  }
-}
 
 async function renderPartsTab(content, car) {
   content.innerHTML = `<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-purple"></div></div>`;

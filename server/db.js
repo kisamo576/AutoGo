@@ -191,6 +191,15 @@ db.exec(`
   );
 `);
 
+const maintenanceColumns = db.prepare('PRAGMA table_info(maintenance_logs)').all();
+for (const [name, type] of Object.entries({
+  workshop: 'TEXT', parts_cost: 'REAL', labor_cost: 'REAL', receipt: 'BLOB'
+})) {
+  if (!maintenanceColumns.some(column => column.name === name)) {
+    db.exec(`ALTER TABLE maintenance_logs ADD COLUMN ${name} ${type}`);
+  }
+}
+
 if (!db.prepare('PRAGMA table_info(fuel_logs)').all().some(column => column.name === 'station_id')) {
   db.exec('ALTER TABLE fuel_logs ADD COLUMN station_id TEXT');
 }

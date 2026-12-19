@@ -141,37 +141,89 @@ router.get('/:carId/fuel-stats', loadOwnCar, (req, res) => {
   });
 });
 
+const fields = `id, car_id, log_date, odometer, work_description, cost, next_due_odometer,
+  next_due_date, note, created_at, workshop, parts_cost, labor_cost, receipt IS NOT NULL AS has_receipt`;
+
 router.get('/:carId/maintenance', loadOwnCar, (req, res) => {
-  const logs = db.prepare('SELECT * FROM maintenance_logs WHERE car_id = ? ORDER BY log_date DESC, id DESC').all(req.car.id);
+  const logs = db.prepare(`SELECT ${fields} FROM maintenance_logs
+    WHERE car_id = ? ORDER BY log_date DESC, id DESC`).all(req.car.id);
   res.json({ logs });
 });
 
-router.post('/:carId/maintenance', loadOwnCar, (req, res) => {
-  const { log_date, odometer, work_description, cost, next_due_odometer, next_due_date, note } = req.body || {};
-  if (!log_date || odometer == null || !work_description) {
-    return res.status(400).json({ error: 'Укажите дату, пробег и описание работ' });
+router.get('/:carId/maintenance/:logId/receipt', loadOwnCar, (req, res) => {
+  const row = db.prepare('SELECT receipt FROM maintenance_logs WHERE id = ? AND car_id = ?')
+    .get(req.params.logId, req.car.id);
+  res.set('Cache-Control', 'private, no-store');
+  if (!row?.receipt) return res.status(404).json({ error: 'Чек не найден' });
+  res.set('X-Content-Type-Options', 'nosniff').type('image/jpeg').send(Buffer.from(row.receipt));
+});
+
+function validDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+function validMoney(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 100000000 &&
+    Math.abs(value * 100 - Math.round(value * 100)) < 0.00001;
+}
+
+// Only this authenticated route needs a larger body for a compressed JPEG.
+const parseVisit = express.json({ type: 'application/vnd.autogo.service+json', limit: '3mb' });
+router.post('/:carId/maintenance', loadOwnCar, (req, res, next) => {
+  parseVisit(req, res, err => {
+    if (!err) return next();
+    res.status(err.status === 413 ? 413 : 400).json({ error: 'Проверьте размер фото и формат записи' });
+  });
+}, (req, res) => {
+  const { log_date, odometer, work_description, workshop = '', note = '',
+    parts_cost, labor_cost, cost = 0, next_due_date = null, next_due_odometer = null, receipt } = req.body || {};
+  if (!validDate(log_date) || !Number.isSafeInteger(odometer) || odometer < 0 ||
+      typeof work_description !== 'string' || !work_description.trim() || work_description.length > 500 ||
+      typeof workshop !== 'string' || workshop.length > 120 || typeof note !== 'string' || note.length > 1500) {
+    return res.status(400).json({ error: 'Проверьте дату, пробег, работы и комментарий' });
+  }
+  if ((next_due_date != null && (!validDate(next_due_date) || next_due_date <= log_date)) ||
+      (next_due_odometer != null && (!Number.isSafeInteger(next_due_odometer) || next_due_odometer <= odometer))) {
+    return res.status(400).json({ error: 'Следующее ТО должно быть позже текущего по дате и пробегу' });
+  }
+  const split = parts_cost !== undefined || labor_cost !== undefined;
+  if (split ? !validMoney(parts_cost) || !validMoney(labor_cost) : !validMoney(cost)) {
+    return res.status(400).json({ error: 'Введите неотрицательную стоимость с точностью до цента' });
+  }
+  const total = split ? (Math.round(parts_cost * 100) + Math.round(labor_cost * 100)) / 100 : cost;
+  let photo = null;
+  if (receipt != null) {
+    if (typeof receipt === 'string') photo = Buffer.from(receipt, 'base64');
+    if (!photo || photo.length < 20 || photo.length > 2 * 1024 * 1024 ||
+        photo.toString('base64') !== receipt || photo.readUIntBE(0, 3) !== 0xffd8ff ||
+        photo.readUInt16BE(photo.length - 2) !== 0xffd9) {
+      return res.status(400).json({ error: 'Нужен чек в формате JPEG до 2 МБ после сжатия' });
+    }
   }
   const info = db.prepare(`INSERT INTO maintenance_logs
-    (car_id, log_date, odometer, work_description, cost, next_due_odometer, next_due_date, note)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    req.car.id, log_date, odometer, work_description, cost || 0, next_due_odometer || null, next_due_date || null, note || null
+    (car_id, log_date, odometer, work_description, cost, next_due_odometer, next_due_date,
+      note, workshop, parts_cost, labor_cost, receipt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    req.car.id, log_date, odometer, work_description.trim(), total, next_due_odometer, next_due_date,
+    note.trim() || null, workshop.trim() || null, parts_cost ?? null, labor_cost ?? null, photo
   );
   if (odometer > req.car.odometer) {
     db.prepare('UPDATE garage_cars SET odometer = ? WHERE id = ?').run(odometer, req.car.id);
   }
-  const log = db.prepare('SELECT * FROM maintenance_logs WHERE id = ?').get(info.lastInsertRowid);
+  const log = db.prepare(`SELECT ${fields} FROM maintenance_logs WHERE id = ?`).get(info.lastInsertRowid);
   res.status(201).json({ log });
 });
 
 router.delete('/:carId/maintenance/:logId', loadOwnCar, (req, res) => {
-  const log = db.prepare('SELECT * FROM maintenance_logs WHERE id = ? AND car_id = ?').get(req.params.logId, req.car.id);
+  const log = db.prepare('SELECT id FROM maintenance_logs WHERE id = ? AND car_id = ?').get(req.params.logId, req.car.id);
   if (!log) return res.status(404).json({ error: 'Запись не найдена' });
   db.prepare('DELETE FROM maintenance_logs WHERE id = ?').run(log.id);
   res.json({ ok: true });
 });
 
 router.get('/:carId/maintenance-reminders', loadOwnCar, (req, res) => {
-  const logs = db.prepare(`SELECT * FROM maintenance_logs WHERE car_id = ?
+  const logs = db.prepare(`SELECT work_description, next_due_date, next_due_odometer FROM maintenance_logs WHERE car_id = ?
     AND (next_due_odometer IS NOT NULL OR next_due_date IS NOT NULL)
     ORDER BY log_date DESC`).all(req.car.id);
 
