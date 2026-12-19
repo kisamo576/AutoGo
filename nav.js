@@ -1,6 +1,7 @@
 (function () {
   const LINKS = [
     { href: 'garage.html', label: '<i class="bi bi-car-front"></i> Гараж' },
+    { href: 'stations.html', label: '<i class="bi bi-geo-alt"></i> АЗС и зарядки' },
     { href: 'forum.html', label: '<i class="bi bi-chat-dots"></i> Форум' },
     { href: 'docs.html', label: '<i class="bi bi-journal-text"></i> Документация' },
     { href: 'agent.html', label: '<i class="bi bi-search"></i> Помощник' }

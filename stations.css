@@ -1,0 +1,55 @@
+.tools, #filters, #tabs, .station-row { display:flex; align-items:center; gap:8px }
+.tools { flex-wrap:wrap; margin-bottom:16px }
+#query { flex:1 1 240px; min-width:0 }
+#car { max-width:100% }
+#filters, #tabs { background:var(--surface); padding:5px; border-radius:14px }
+#filters button, #tabs button, .station-row {
+  border:0; border-radius:10px; padding:10px 12px; font-size:14px;
+  color:var(--text); background:transparent; font-weight:600;
+}
+#filters button:hover, #tabs button:hover, .station-row:hover { background:var(--surface-raised) }
+#filters [aria-pressed=true], #tabs [aria-pressed=true] { background:var(--accent-soft); color:#d5c6ff }
+#filters .bi-fuel-pump-fill { color:#ffbe50 }
+#filters .bi-lightning-charge-fill { color:#44e3c2 }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:16px; height:clamp(510px,67vh,790px) }
+#map, #panel, #entry {
+  border:1px solid var(--border); border-radius:20px; overflow:hidden;
+  background:var(--surface); color:var(--text)
+}
+#map { isolation:isolate; z-index:0 }
+#map .leaflet-tile-pane { filter:saturate(.7) }
+#map .leaflet-control-attribution a { color:#154c72 }
+#panel { display:flex; flex-direction:column; min-height:0 }
+#tabs { margin:8px; background:var(--surface-sunken) }
+#tabs button { flex:1; white-space:nowrap }
+#results { overflow:auto; padding:0 12px 12px; scrollbar-color:var(--border-strong) transparent }
+.station-row { width:100%; text-align:left; gap:12px; padding:14px 8px; border-bottom:1px solid var(--border) }
+.station-row small, .detail small { display:block; font-size:13px; font-weight:400; color:var(--text-muted); margin-top:4px }
+.pin {
+  display:grid; place-items:center; flex:none; width:32px; height:32px;
+  background:#ffbe50; color:#152237; border-radius:50%; font-size:16px
+}
+.pin.charge { background:#44e3c2 }
+.pin.cluster { width:36px; height:36px; font-weight:800 }
+.pin.mixed { background:linear-gradient(115deg,#ffbe50 50%,#44e3c2 50%) }
+#map .pin { border:2px solid white; box-shadow:0 2px 6px #10162677 }
+#map .chosen .pin { outline:4px solid #7741ee; transform:scale(1.15) }
+#map .visited .pin::after {
+  content:'✓'; position:absolute; right:-5px; top:-6px; background:#141c35;
+  border-radius:50%; color:white; width:17px; text-align:center; font-size:12px
+}
+.detail { padding:8px; overflow-wrap:anywhere }
+.detail h2 { font-size:19px; margin:16px 0 6px }
+.detail a { color:#c7acff }
+.summary { padding:14px; border-radius:12px; background:var(--surface-sunken); margin:8px 0 }
+#entry { width:min(400px,94vw); overflow:auto; padding:24px }
+#entry::backdrop { background:#050b19bb }
+#entry label { width:100%; margin-bottom:12px }
+#entry input { margin-top:4px }
+@media(max-width:900px) {
+  .workspace { grid-template-columns:100%; height:auto; grid-template-rows:48vh 440px }
+  #filters { width:100%; gap:2px }
+  #filters button { flex:auto; padding:10px 4px; font-size:13px }
+  #query { flex-basis:160px }
+  #resetMap { font-size:13px }
+}

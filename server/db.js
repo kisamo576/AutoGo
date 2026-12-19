@@ -191,6 +191,10 @@ db.exec(`
   );
 `);
 
+if (!db.prepare('PRAGMA table_info(fuel_logs)').all().some(column => column.name === 'station_id')) {
+  db.exec('ALTER TABLE fuel_logs ADD COLUMN station_id TEXT');
+}
+
 if (!db.prepare('PRAGMA table_info(ad_reports)').all().some(column => column.name === 'reply')) {
   db.exec("ALTER TABLE ad_reports ADD COLUMN reply TEXT NOT NULL DEFAULT ''");
 }

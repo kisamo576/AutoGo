@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { stations } = require('../../grodno-stations.json');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -67,8 +68,21 @@ router.post('/:carId/fuel-logs', loadOwnCar, (req, res) => {
   if (!log_date || amount == null || cost == null || odometer == null) {
     return res.status(400).json({ error: 'Укажите дату, объём/количество, стоимость и пробег' });
   }
-  const info = db.prepare(`INSERT INTO fuel_logs (car_id, entry_type, log_date, amount, cost, odometer, station, note)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(req.car.id, entry_type, log_date, amount, cost, odometer, station || null, note || null);
+  const { station_id = null } = req.body;
+  const site = stations.find(s => s.id === station_id);
+  if (station_id !== null) {
+    if (!site || site.type !== entry_type) {
+      return res.status(400).json({ error: 'Станция не найдена или не подходит для этой записи' });
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(cost) || cost < 0 ||
+        !Number.isSafeInteger(odometer) || odometer < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(log_date) ||
+        !Number.isFinite(Date.parse(log_date)) || new Date(log_date).toISOString().slice(0, 10) !== log_date) {
+      return res.status(400).json({ error: 'Проверьте дату, количество, стоимость и пробег' });
+    }
+  }
+  const label = site ? `${site.name} · ${site.address}` : station;
+  const info = db.prepare(`INSERT INTO fuel_logs (car_id, entry_type, log_date, amount, cost, odometer, station, note, station_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(req.car.id, entry_type, log_date, amount, cost, odometer, label || null, note || null, station_id);
 
   if (odometer > req.car.odometer) {
     db.prepare('UPDATE garage_cars SET odometer = ? WHERE id = ?').run(odometer, req.car.id);

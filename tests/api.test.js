@@ -544,3 +544,37 @@ test('переписка доступна только покупателю и �
   const earlier = await (await call(messages + '?before=' + buyerHistory[1].id, seller)).json();
   assert.deepEqual(earlier.messages.map(item => item.body), ['Машина ещё продаётся?']);
 });
+
+test('Карта Гродно сохраняет посещения для владельца машины и проверяет тип станции', async () => {
+  const { stations } = await (await fetch(baseUrl + '/grodno-stations.json')).json();
+  assert.equal(new Set(stations.map(s => s.id)).size, stations.length);
+  async function register(prefix) {
+    const res = await fetch(baseUrl + '/api/auth/register', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email: prefix + Date.now() + '@example.com', password:'password123', name:'Тест карты'})
+    });
+    return {Cookie: extractCookie(res), 'Content-Type':'application/json'};
+  }
+  const headers = await register('driver');
+  const carRes = await fetch(baseUrl + '/api/garage', {
+    method:'POST', headers, body: JSON.stringify({brand:'Toyota', model:'Prius', fuel_type:'hybrid'})
+  });
+  const { car } = await carRes.json();
+  const url = baseUrl + '/api/garage/' + car.id + '/fuel-logs';
+  const save = values => fetch(url, {method:'POST', headers, body:JSON.stringify(values)});
+  for (const kind of ['fuel', 'charge']) {
+    const s = stations.find(site => site.type === kind);
+    const entry = {station_id:s.id, entry_type:kind, log_date:'2026-03-01', amount:20, cost:10, odometer:200};
+    assert.equal((await save({...entry, amount:-1})).status, 400);
+    assert.equal((await save({...entry, station_id:'unknown'})).status, 400);
+    assert.equal((await save({...entry, entry_type:kind === 'fuel' ? 'charge' : 'fuel'})).status, 400);
+    const res = await save({...entry, station:'подмена'});
+    assert.equal(res.status, 201);
+    const {log} = await res.json();
+    assert.equal(log.station_id, s.id);
+    assert.equal(log.station, s.name + ' · ' + s.address);
+  }
+  const {logs} = await (await fetch(url, {headers})).json();
+  assert.equal(logs.length, 2);
+  assert.equal((await fetch(url, {headers:await register('other')})).status, 403);
+});

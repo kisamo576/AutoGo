@@ -145,7 +145,7 @@ async function renderFuelTab(content, car) {
         <td>${l.amount}</td>
         <td>${l.cost} $</td>
         <td>${l.odometer.toLocaleString()} км</td>
-        <td>${l.station ? esc(l.station) : '—'}</td>
+        <td>${l.station_id ? `<a href="stations.html?car=${car.id}&station=${encodeURIComponent(l.station_id)}">${esc(l.station)}</a>` : esc(l.station || '—')}</td>
         <td><button class="btn btn-sm btn-outline-danger" data-del-fuel="${l.id}"><i class="bi bi-trash"></i></button></td>
       </tr>
     `).join('');
@@ -153,7 +153,7 @@ async function renderFuelTab(content, car) {
     content.innerHTML = `
       ${statsHtml}
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0">История</h5>
+        <a class="btn btn-outline-purple btn-sm" href="stations.html?car=${car.id}"><i class="bi bi-map"></i> Карта Гродно</a>
         <button class="btn btn-purple btn-sm" id="addFuelBtn"><i class="bi bi-plus-circle"></i> Добавить запись</button>
       </div>
       ${logs.length ? `

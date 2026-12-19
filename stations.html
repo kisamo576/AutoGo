@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGO — АЗС и зарядки Гродно</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="stations.css">
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
+            <a href="profile.html" class="btn btn-outline-purple btn-sm">← Личный кабинет</a>
+        </div>
+    </nav>
+</header>
+
+
+<main class="container my-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+      <h1 class="h3 mb-1">АЗС и зарядки</h1>
+      <div class="text-secondary"><i class="bi bi-geo-alt"></i> Гродно и окрестности</div>
+    </div>
+    <select id="car" class="form-select w-auto" aria-label="Автомобиль из гаража" hidden></select>
+  </div>
+  <div class="tools">
+    <div id="filters" role="group" aria-label="Тип станции">
+      <button data-type="all" aria-pressed="true">Все</button>
+      <button data-type="fuel" aria-pressed="false"><i class="bi bi-fuel-pump-fill"></i> АЗС</button>
+      <button data-type="charge" aria-pressed="false"><i class="bi bi-lightning-charge-fill"></i> Зарядки</button>
+    </div>
+    <input id="query" type="search" class="form-control" aria-label="Поиск станций" placeholder="Сеть, улица, топливо или разъём">
+    <button id="resetMap" class="btn btn-outline-purple"><i class="bi bi-bounding-box"></i> Весь город</button>
+  </div>
+  <div id="warning" role="alert" hidden class="alert alert-warning mt-2"></div>
+  <div class="workspace">
+    <div id="map" aria-label="Карта станций Гродно"></div>
+    <aside id="panel">
+      <div id="tabs">
+        <button id="browse" aria-pressed="true">Станции</button>
+        <button id="history" aria-pressed="false"><i class="bi bi-clock-history"></i> Моя история</button>
+      </div>
+      <div id="results" aria-live="polite">Загрузка станций…</div>
+    </aside>
+  </div>
+  <p class="small text-secondary mt-2">Данные © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) <span id="snapshot"></span>. Близкие колонки объединены. Занятость и исправность станций не отслеживаются.</p>
+</main>
+<dialog id="entry">
+  <form id="visit">
+    <div class="d-flex justify-content-between align-items-center">
+      <h2 class="h5 mb-0" id="entryTitle"></h2>
+      <button type="button" class="btn-close btn-close-white" aria-label="Закрыть" id="closeEntry"></button>
+    </div>
+    <p id="subtitle" class="text-secondary my-3"></p>
+    <label>Дата<input class="form-control" name="log_date" type="date" required></label>
+    <label><span id="amountLabel"></span><input class="form-control" name="amount" type="number" step="0.01" min="0.01" required></label>
+    <label>Стоимость, $<input class="form-control" name="cost" type="number" step="0.01" min="0" required></label>
+    <label>Пробег, км<input class="form-control" name="odometer" type="number" min="0" required></label>
+    <p id="formError" role="alert" class="text-danger"></p>
+    <button type="submit" class="btn btn-purple w-100">Сохранить в гараже</button>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="nav.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="stations.js"></script>
+</body>
+</html>
