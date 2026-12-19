@@ -77,8 +77,7 @@ function createStaticCard(car, isPremium = false) {
                     <div class="small text-secondary">${car.year} • ${formatCarEngine(car)} • ${car.mileage} км</div>
                     ${isPremium ? '<span class="premium-badge"><i class="bi bi-star-fill"></i> Премиум продавец</span>' : ''}
                     <hr class="border-secondary">
-                    <div class="d-flex justify-content-between">
-                        <a href="ad.html?id=${car.id}" class="btn btn-outline-purple btn-sm">Подробнее</a>
+                    <div class="d-flex justify-content-end">
                         <button class="like-btn"><i class="bi bi-heart"></i></button>
                     </div>
                 </div>
