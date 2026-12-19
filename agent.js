@@ -31,15 +31,19 @@ function renderResults(data) {
     </div>
   `).join('') : '<div class="autogo-page-card autogo-empty-state">По этому запросу локальная база знаний ничего конкретного не нашла — попробуйте переформулировать запрос или поищите на форумах ниже.</div>';
 
+  const sources = [];
+  if (data.usedStackExchange) sources.push('mechanics.stackexchange.com');
+  if (data.usedExternalApi) sources.push('внешний поисковый API');
+  if (!sources.length) sources.push('локальная база знаний');
+
   output.innerHTML = `
-    <div class="small text-secondary mb-2">Запрос: «${esc(data.query)}» ${data.usedExternalApi ? '· источник: внешний поисковый API' : '· источник: локальная база знаний'}</div>
+    <div class="small text-secondary mb-2">Запрос: «${esc(data.query)}» · источник: ${sources.join(', ')}</div>
     ${resultsHtml}
     ${renderCommunities(data.suggested_communities)}
   `;
 }
 
-document.getElementById('searchForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function runSearch(query, brand, model) {
   const output = document.getElementById('agentOutput');
   const btn = document.getElementById('searchSubmitBtn');
 
@@ -54,11 +58,7 @@ document.getElementById('searchForm').addEventListener('submit', async (e) => {
   try {
     const data = await api('/api/agent/search', {
       method: 'POST',
-      body: JSON.stringify({
-        query: document.getElementById('agentQuery').value,
-        brand: document.getElementById('agentBrand').value,
-        model: document.getElementById('agentModel').value
-      })
+      body: JSON.stringify({ query, brand, model })
     });
     renderResults(data);
   } catch (err) {
@@ -66,4 +66,38 @@ document.getElementById('searchForm').addEventListener('submit', async (e) => {
   } finally {
     btn.disabled = false;
   }
+}
+
+document.getElementById('searchForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  runSearch(
+    document.getElementById('agentQuery').value,
+    document.getElementById('agentBrand').value,
+    document.getElementById('agentModel').value
+  );
 });
+
+const POPULAR_TOPICS = [
+  'замена и расход моторного масла',
+  'стук в подвеске на кочках',
+  'кондиционер не холодит',
+  'снижение запаса хода электромобиля',
+  'рывки при переключении передач',
+  'скрип и вибрация при торможении',
+  'загорелась лампа check engine',
+  'выбор зимней резины'
+];
+
+const popularContainer = document.getElementById('popularTopics');
+if (popularContainer) {
+  popularContainer.innerHTML = POPULAR_TOPICS.map(topic =>
+    `<span class="popular-chip" data-query="${esc(topic)}">${esc(topic)}</span>`
+  ).join(' ');
+
+  popularContainer.querySelectorAll('[data-query]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.getElementById('agentQuery').value = chip.dataset.query;
+      runSearch(chip.dataset.query, document.getElementById('agentBrand').value, document.getElementById('agentModel').value);
+    });
+  });
+}

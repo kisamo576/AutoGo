@@ -69,7 +69,7 @@ function createStaticCard(car, isPremium = false) {
     const onerror = `this.onerror=null; this.src='${NO_PHOTO_IMG}';`;
     return `
         <div class="col-md-6 col-lg-4">
-            <div class="car-card">
+            <div class="car-card" data-car-id="${car.id}">
                 <div class="car-img"><img src="${car.photo}" alt="${car.brand} ${car.model}" onerror="${onerror}" style="width:100%; height:100%; object-fit:cover;"></div>
                 <div class="p-3">
                     <div class="price">$${car.price.toLocaleString()}</div>
@@ -125,6 +125,14 @@ function likeHandler(e) {
     }
 }
 initLikes();
+
+document.querySelectorAll('.latest-wrapper, .premium-carousel').forEach(section => {
+    section.addEventListener('click', event => {
+        if (event.target.closest('a, button')) return;
+        const card = event.target.closest('[data-car-id]');
+        if (card) window.location.href = 'ad.html?id=' + card.dataset.carId;
+    });
+});
 
 document.getElementById('searchBtn')?.addEventListener('click', searchAndRedirect);
 document.getElementById('resetBtn')?.addEventListener('click', () => {

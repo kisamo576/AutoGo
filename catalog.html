@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css">
     <style>
         .car-card-horizontal {
+            cursor: pointer;
             background: var(--surface);
             border-radius: 20px;
             margin-bottom: 1.5rem;
@@ -286,7 +287,7 @@
         const premiumBadge = isPremium ? '<span class="premium-seller-badge"><i class="bi bi-star-fill"></i> Премиум продавец</span>' : '';
         
         return `
-            <div class="car-card-horizontal row g-0 ${premiumClass}">
+            <div class="car-card-horizontal row g-0 ${premiumClass}" data-car-id="${car.id}">
                 <div class="col-md-4 col-lg-3">
                     <div class="car-img">
                         <img src="${car.photo}" alt="${car.brand} ${car.model}" onerror="${onerror}">
@@ -328,7 +329,7 @@
                                     <input type="checkbox" class="form-check-input mt-0" data-compare-car="${car.id}">
                                     Сравнить
                                 </label>
-                                <button type="button" class="btn btn-outline-danger btn-sm" data-favorite-car="${car.id}" aria-pressed="false">♡ В избранное</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-favorite-car="${car.id}" aria-pressed="false"><i class="bi bi-heart"></i> В избранное</button>
                                 <a href="ad.html?id=${car.id}" class="btn btn-purple btn-sm">
                                     <i class="bi bi-eye"></i> Подробнее
                                 </a>
@@ -368,6 +369,12 @@
             selectedCars.delete(carId);
         }
         updateComparison();
+    });
+
+    document.getElementById('adsContainer').addEventListener('click', event => {
+        if (event.target.closest('a, button, input, label')) return;
+        const card = event.target.closest('[data-car-id]');
+        if (card) window.location.href = 'ad.html?id=' + card.dataset.carId;
     });
 
     document.getElementById('comparisonClear').addEventListener('click', () => {

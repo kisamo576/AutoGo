@@ -17,7 +17,7 @@
 
     function renderReport(report) {
         const card = document.createElement('article');
-        card.className = 'border rounded p-3';
+        card.className = 'autogo-item-card';
         const car = carsDatabase.find(item => item.id === report.ad_id);
         const title = car ? car.brand + ' ' + car.model : 'Объявление #' + report.ad_id;
         if (report.listing_hidden) {

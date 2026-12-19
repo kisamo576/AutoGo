@@ -15,7 +15,7 @@
 
     function renderListing(listing) {
         const card = document.createElement('article');
-        card.className = 'border rounded p-3';
+        card.className = 'autogo-item-card';
         const title = document.createElement('h4');
         title.className = 'h6 mb-2';
         title.textContent = listing.brand + ' ' + listing.model;

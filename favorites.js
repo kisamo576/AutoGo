@@ -33,7 +33,7 @@
             button.setAttribute('aria-pressed', String(saved));
             button.classList.toggle('btn-danger', saved);
             button.classList.toggle('btn-outline-danger', !saved);
-            button.textContent = saved ? '♥ В избранном' : '♡ В избранное';
+            button.innerHTML = saved ? '<i class="bi bi-heart-fill"></i> В избранном' : '<i class="bi bi-heart"></i> В избранное';
         }
     }
 

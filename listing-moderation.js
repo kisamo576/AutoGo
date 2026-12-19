@@ -15,7 +15,7 @@
 
     function renderListing(listing) {
         const card = document.createElement('article');
-        card.className = 'border rounded p-3';
+        card.className = 'autogo-item-card';
         addText(card, 'h3', listing.brand + ' ' + listing.model, 'h6 fw-bold');
         addText(card, 'p', [
             '#' + listing.id, listing.seller_name, listing.year + ' г.',

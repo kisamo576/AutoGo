@@ -34,8 +34,8 @@
 
     function renderMessage(entry) {
         const item = document.createElement('li');
-        item.className = 'border rounded p-2';
         const own = entry.author_id === window.AutoGoAuth.user.id;
+        item.className = 'autogo-message-bubble ' + (own ? 'autogo-message-own' : 'autogo-message-theirs');
         const date = new Date(entry.created_at.replace(' ', 'T') + 'Z');
         memberText(item, 'p', 'small text-secondary mb-1',
             (own ? 'Вы' : thread.counterpart) + ' · ' + timestamp.format(date));
