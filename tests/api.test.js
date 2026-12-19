@@ -211,6 +211,25 @@ test('агент поиска возвращает результат из ло�
   assert.ok(data.suggested_communities.length > 0);
 });
 
+test('агент поиска подключает бесплатный Stack Exchange API', async () => {
+  const email = `agentse_${Date.now()}@example.com`;
+  const registerRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'password123', name: 'Агент SE Тестов' })
+  });
+  const cookie = extractCookie(registerRes);
+
+  const res = await fetch(`${baseUrl}/api/agent/search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ query: 'brake noise' })
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.ok(data.results.some(r => r.source === 'mechanics.stackexchange.com'));
+});
+
 test('документация: фильтрация по марке', async () => {
   const res = await fetch(`${baseUrl}/api/docs?brand=Toyota`);
   const data = await res.json();

@@ -82,6 +82,36 @@ function scoreEntry(entry, queryTokens) {
   return score;
 }
 
+function decodeHtmlEntities(text) {
+  return (text || '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+async function searchStackExchange(query) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+  try {
+    const url = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(query)}&site=mechanics`;
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Stack Exchange API вернул статус ${response.status}`);
+    const data = await response.json();
+    const items = Array.isArray(data.items) ? data.items : [];
+    return items.slice(0, 5).map(item => ({
+      title: decodeHtmlEntities(item.title),
+      url: item.link,
+      snippet: Array.isArray(item.tags) ? item.tags.join(', ') : '',
+      source: 'mechanics.stackexchange.com'
+    }));
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function searchExternalApi(query) {
   const apiUrl = process.env.SEARCH_API_URL;
   const apiKey = process.env.SEARCH_API_KEY;
@@ -113,6 +143,7 @@ async function searchForums(query, { brand, model } = {}) {
   const fullQuery = [brand, model, query].filter(Boolean).join(' ');
   const errors = [];
   let externalResults = null;
+  let stackExchangeResults = [];
 
   if (process.env.SEARCH_API_URL) {
     try {
@@ -120,6 +151,12 @@ async function searchForums(query, { brand, model } = {}) {
     } catch (err) {
       errors.push({ source: 'external_api', message: err.message });
     }
+  }
+
+  try {
+    stackExchangeResults = await searchStackExchange(fullQuery);
+  } catch (err) {
+    errors.push({ source: 'mechanics.stackexchange.com', message: err.message });
   }
 
   const queryTokens = tokenize(fullQuery);
@@ -135,11 +172,12 @@ async function searchForums(query, { brand, model } = {}) {
       source: 'local_knowledge'
     }));
 
-  const results = [...(externalResults || []), ...localMatches];
+  const results = [...(externalResults || []), ...stackExchangeResults, ...localMatches];
 
   return {
     query: fullQuery,
     usedExternalApi: Boolean(externalResults),
+    usedStackExchange: stackExchangeResults.length > 0,
     results,
     suggested_communities: FORUM_COMMUNITIES,
     errors,
