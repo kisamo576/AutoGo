@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGO — Поддержка</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .contact-method {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.9rem 1rem;
+            background: var(--surface-sunken);
+            border-radius: var(--radius-md);
+            margin-bottom: 0.7rem;
+        }
+        .contact-method i {
+            font-size: 1.3rem;
+            color: var(--accent-hover);
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
+            <a href="javascript:history.back()" class="back-link"><i class="bi bi-arrow-left"></i> Назад</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container my-4" style="max-width: 900px;">
+    <h2 class="mb-1"><i class="bi bi-headset"></i> Поддержка</h2>
+    <p class="text-secondary mb-4">Если не нашли ответ в разделе «Частые вопросы» — напишите нам, ответим в течение рабочего дня.</p>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="autogo-page-card">
+                <h5 class="mb-3">Контакты</h5>
+                <div class="contact-method"><i class="bi bi-envelope"></i> support@autogo.local</div>
+                <div class="contact-method"><i class="bi bi-telephone"></i> +375 29 000-00-00</div>
+                <div class="contact-method"><i class="bi bi-clock"></i> Пн–Пт, 9:00–19:00</div>
+                <p class="text-secondary small mt-3 mb-0">Для срочных вопросов по безопасности сделки используйте форму — такие обращения мы обрабатываем в приоритете.</p>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="autogo-page-card">
+                <h5 class="mb-3">Форма обратной связи</h5>
+                <form id="supportForm">
+                    <div class="mb-3">
+                        <label class="form-label">Ваше имя</label>
+                        <input type="text" class="form-control" id="supportName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email для ответа</label>
+                        <input type="email" class="form-control" id="supportEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Тема</label>
+                        <select class="form-select" id="supportTopic">
+                            <option>Вопрос по объявлению</option>
+                            <option>Проблема с аккаунтом</option>
+                            <option>Премиум и оплата</option>
+                            <option>Техническая ошибка на сайте</option>
+                            <option>Другое</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Сообщение</label>
+                        <textarea class="form-control" id="supportMessage" rows="4" required></textarea>
+                    </div>
+                    <div id="supportSuccess" class="alert alert-success" style="display:none;">
+                        <i class="bi bi-check-circle"></i> Сообщение отправлено. Мы ответим на указанный email.
+                    </div>
+                    <button type="submit" class="btn btn-purple w-100">Отправить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="border-top mt-5 py-4 text-center text-secondary small">© 2025 AutoGO</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="nav.js"></script>
+<script>
+    document.getElementById('supportForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        document.getElementById('supportSuccess').style.display = 'block';
+        this.reset();
+        setTimeout(() => { document.getElementById('supportSuccess').style.display = 'none'; }, 5000);
+    });
+</script>
+</body>
+</html>

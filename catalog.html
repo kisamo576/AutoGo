@@ -77,7 +77,7 @@
         }
         .premium-seller-badge {
             background: var(--warning);
-            color: #1F2937;
+            color: var(--ink-on-light);
             padding: 2px 12px;
             border-radius: 40px;
             font-size: 0.7rem;
@@ -107,7 +107,7 @@
             transition: 0.2s;
         }
         .filter-badge .remove-filter:hover {
-            color: #F43F5E;
+            color: var(--danger);
         }
         @media (max-width: 768px) {
             .car-card-horizontal .car-img { height: 160px; }
@@ -124,7 +124,7 @@
         <div class="container">
             <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
             <div class="ms-auto d-flex gap-2">
-                <button class="btn btn-outline-purple btn-sm" onclick="alert('Часто задаваемые вопросы')">Помощь</button>
+                <button class="btn btn-outline-purple btn-sm" onclick="window.location.href='faq.html'">Помощь</button>
                 <button class="btn btn-danger-custom btn-sm" onclick="window.location.href='add_ad.html'">Подать объявление</button>
             </div>
         </div>

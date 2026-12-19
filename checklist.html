@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGO — Чек-лист перед покупкой</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.8rem;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .check-item:last-child { border-bottom: none; }
+        .check-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+        .check-item label {
+            color: var(--text);
+            cursor: pointer;
+        }
+        .check-item.done label {
+            color: var(--text-faint);
+            text-decoration: line-through;
+        }
+        #progressBar {
+            height: 8px;
+            border-radius: var(--radius-pill);
+            background: var(--surface-sunken);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+        #progressFill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
+            <a href="javascript:history.back()" class="back-link"><i class="bi bi-arrow-left"></i> Назад</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container my-4" style="max-width: 800px;">
+    <h2 class="mb-1"><i class="bi bi-check2-square"></i> Чек-лист перед покупкой авто</h2>
+    <p class="text-secondary mb-4">Отмечайте пункты по ходу осмотра — чек-лист сохраняется в этом браузере.</p>
+
+    <div id="progressBar"><div id="progressFill" style="width:0%"></div></div>
+
+    <div class="autogo-page-card">
+        <div id="checklist"></div>
+    </div>
+</main>
+
+<footer class="border-top mt-5 py-4 text-center text-secondary small">© 2025 AutoGO</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="nav.js"></script>
+<script>
+    const items = [
+        'Сверить VIN на кузове, в документах и под лобовым стеклом',
+        'Проверить историю пробега и число владельцев',
+        'Осмотреть кузов на следы ДТП и перекраса (стыки, зазоры, толщина краски)',
+        'Проверить двигатель на холодную: запуск, шумы, дым из выхлопа',
+        'Прокатиться и проверить работу АКПП/МКПП на всех передачах',
+        'Проверить работу кондиционера/климат-контроля',
+        'Осмотреть протектор шин и наличие запаски/докатки',
+        'Проверить все электронные опции: окна, зеркала, подогрев, мультимедиа',
+        'Запросить диагностику на СТО перед окончательным решением',
+        'Проверить документы: ПТС/СТС, страховку, отсутствие залога и ограничений'
+    ];
+
+    const STORAGE_KEY = 'autogo_purchase_checklist';
+    let checked = {};
+    try { checked = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { checked = {}; }
+
+    const list = document.getElementById('checklist');
+
+    function render() {
+        list.innerHTML = items.map((text, i) => `
+            <div class="check-item ${checked[i] ? 'done' : ''}">
+                <input type="checkbox" id="chk${i}" ${checked[i] ? 'checked' : ''}>
+                <label for="chk${i}">${text}</label>
+            </div>
+        `).join('');
+
+        list.querySelectorAll('input[type="checkbox"]').forEach((box, i) => {
+            box.addEventListener('change', () => {
+                checked[i] = box.checked;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+                render();
+            });
+        });
+
+        const total = items.length;
+        const done = Object.values(checked).filter(Boolean).length;
+        document.getElementById('progressFill').style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    render();
+</script>
+</body>
+</html>

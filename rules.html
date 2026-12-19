@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGO — Правила площадки</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .rules-section {
+            margin-bottom: 1.8rem;
+        }
+        .rules-section h5 {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.8rem;
+        }
+        .rules-section h5 i {
+            color: var(--accent-hover);
+        }
+        .rules-section ol, .rules-section ul {
+            color: var(--text-muted);
+            line-height: 1.7;
+            padding-left: 1.3rem;
+        }
+        .rules-section ol li::marker, .rules-section ul li::marker {
+            color: var(--accent-hover);
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
+            <a href="javascript:history.back()" class="back-link"><i class="bi bi-arrow-left"></i> Назад</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container my-4" style="max-width: 900px;">
+    <h2 class="mb-1"><i class="bi bi-file-text"></i> Правила площадки</h2>
+    <p class="text-secondary mb-4">Эти правила действуют для всех пользователей AutoGO — продавцов, покупателей и участников форума.</p>
+
+    <div class="autogo-page-card">
+        <div class="rules-section">
+            <h5><i class="bi bi-car-front"></i> Размещение объявлений</h5>
+            <ol>
+                <li>Объявление должно описывать реальный автомобиль, которым вы владеете или которого уполномочены продавать.</li>
+                <li>Цена указывается в долларах США и должна соответствовать реальной стоимости предложения.</li>
+                <li>Фотографии и описание должны относиться к конкретному продаваемому автомобилю.</li>
+                <li>Запрещено создавать несколько объявлений об одном и том же автомобиле одновременно.</li>
+            </ol>
+        </div>
+
+        <div class="rules-section">
+            <h5><i class="bi bi-shield-check"></i> Безопасность сделок</h5>
+            <ul>
+                <li>AutoGO не является стороной сделки купли-продажи и не несёт ответственности за её условия.</li>
+                <li>Рекомендуем проверять VIN-номер и документы перед передачей денег.</li>
+                <li>Предоплата незнакомому продавцу — частая схема мошенничества: по возможности договаривайтесь об осмотре и передаче денег лично.</li>
+                <li>Подозрительные объявления — жалуйтесь через кнопку «Пожаловаться» на странице объявления.</li>
+            </ul>
+        </div>
+
+        <div class="rules-section">
+            <h5><i class="bi bi-chat-dots"></i> Поведение на форуме</h5>
+            <ul>
+                <li>Общайтесь уважительно: оскорбления, спам и реклама сторонних площадок запрещены.</li>
+                <li>Создавайте тему в подходящем разделе — это помогает другим быстрее найти нужную информацию.</li>
+                <li>Администратор вправе закрыть тему для новых сообщений или удалить сообщение, нарушающее правила.</li>
+            </ul>
+        </div>
+
+        <div class="rules-section">
+            <h5><i class="bi bi-person-gear"></i> Аккаунт и модерация</h5>
+            <ul>
+                <li>Один человек — один аккаунт. Создание нескольких аккаунтов для обхода ограничений запрещено.</li>
+                <li>За грубые или систематические нарушения правил аккаунт может быть заблокирован администратором.</li>
+                <li>Если вы не согласны с решением модератора, напишите в раздел «Поддержка».</li>
+            </ul>
+        </div>
+    </div>
+</main>
+
+<footer class="border-top mt-5 py-4 text-center text-secondary small">© 2025 AutoGO</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGO — Часто задаваемые вопросы</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .faq-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 0.8rem;
+            overflow: hidden;
+        }
+        .faq-question {
+            padding: 1rem 1.3rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .faq-question:hover {
+            color: var(--accent-hover);
+        }
+        .faq-question .bi-chevron-down {
+            transition: transform 0.2s ease;
+        }
+        .faq-question[aria-expanded="true"] .bi-chevron-down {
+            transform: rotate(180deg);
+        }
+        .faq-answer {
+            padding: 0 1.3rem 1.1rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front"></i> AutoGO</a>
+            <a href="javascript:history.back()" class="back-link"><i class="bi bi-arrow-left"></i> Назад</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container my-4" style="max-width: 900px;">
+    <h2 class="mb-1"><i class="bi bi-question-circle"></i> Часто задаваемые вопросы</h2>
+    <p class="text-secondary mb-4">Ответы на самые частые вопросы о покупке, продаже и использовании AutoGO.</p>
+
+    <div id="faqList"></div>
+</main>
+
+<footer class="border-top mt-5 py-4 text-center text-secondary small">© 2025 AutoGO</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="nav.js"></script>
+<script>
+    const faqItems = [
+        {
+            q: 'Как разместить объявление о продаже автомобиля?',
+            a: 'Нажмите «Подать объявление» в шапке сайта, заполните марку, модель, год, цену и характеристики автомобиля. После отправки объявление появится в каталоге.'
+        },
+        {
+            q: 'Нужна ли регистрация, чтобы смотреть объявления?',
+            a: 'Нет, каталог и карточки объявлений доступны без регистрации. Аккаунт нужен, чтобы подавать объявления, пользоваться гаражом, писать на форуме и сохранять избранное.'
+        },
+        {
+            q: 'Что даёт премиум-доступ?',
+            a: 'Премиум поднимает ваши объявления в поиске, добавляет значок «Премиум продавец» и снимает ограничение на количество одновременных объявлений. Подробности — на странице «Купить премиум».'
+        },
+        {
+            q: 'Как работает раздел «Мой гараж»?',
+            a: 'В гараже вы ведёте карточки своих реальных автомобилей: трекер заправок и зарядок с расчётом расхода, журнал ТО, замены запчастей и даты проверок (техосмотр, страховка) с напоминаниями. Данные привязаны к вашему аккаунту и сохраняются между визитами.'
+        },
+        {
+            q: 'Можно ли проверить автомобиль перед покупкой?',
+            a: 'На странице объявления есть базовая проверка VIN-номера по контрольной сумме, а в разделе «Документация» — регламенты ТО и технические мануалы по маркам, которые помогают понять, чего ожидать от конкретной модели.'
+        },
+        {
+            q: 'Куда писать, если вопроса нет в списке?',
+            a: 'Загляните на страницу «Поддержка» — там форма обратной связи и контакты команды AutoGO.'
+        }
+    ];
+
+    const list = document.getElementById('faqList');
+    list.innerHTML = faqItems.map((item, i) => `
+        <div class="faq-item">
+            <div class="faq-question" role="button" data-bs-toggle="collapse" data-bs-target="#faqAnswer${i}" aria-expanded="false">
+                <span>${item.q}</span>
+                <i class="bi bi-chevron-down"></i>
+            </div>
+            <div class="collapse" id="faqAnswer${i}">
+                <div class="faq-answer">${item.a}</div>
+            </div>
+        </div>
+    `).join('');
+
+    list.querySelectorAll('.faq-question').forEach(q => {
+        q.addEventListener('click', () => {
+            const expanded = q.getAttribute('aria-expanded') === 'true';
+            q.setAttribute('aria-expanded', String(!expanded));
+        });
+    });
+</script>
+</body>
+</html>
